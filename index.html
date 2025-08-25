@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tw@n die @lles weet</title>
+    <style>
+        /* Minecraft-stijl voor het hele document */
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        :root {
+            --dirt-color: #8B4513;
+            --stone-color: #A0A0A0;
+            --grass-color: #388E3C;
+            --wood-color: #6D4C41;
+            --text-color: #FFFFFF;
+            --highlight-color: #64B5F6; /* Light Blue */
+            --shadow-color: #000000;
+        }
+
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background-color: var(--dirt-color);
+            background-image: linear-gradient(
+                45deg,
+                var(--dirt-color) 25%,
+                #6D4C41 25%,
+                #6D4C41 50%,
+                var(--dirt-color) 50%,
+                var(--dirt-color) 75%,
+                #6D4C41 75%,
+                #6D4C41 100%
+            );
+            background-size: 40px 40px;
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            flex-direction: column;
+            text-shadow: 2px 2px var(--shadow-color);
+        }
+
+        .container {
+            background-color: var(--stone-color);
+            padding: 20px;
+            border: 4px solid var(--shadow-color);
+            box-shadow: 8px 8px 0px var(--shadow-color);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--text-color);
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .search-container {
+            margin-bottom: 20px;
+        }
+
+        #searchInput {
+            width: 95%;
+            padding: 10px;
+            border: 2px solid var(--shadow-color);
+            background-color: #e0e0e0;
+            color: var(--shadow-color);
+            font-family: 'Press Start 2P', cursive;
+            box-shadow: 4px 4px 0px var(--shadow-color);
+            -webkit-appearance: none; /* Verwijder standaardstijlen op mobiel */
+        }
+        
+        .select-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        #browserSearchInput {
+            width: 95%;
+            padding: 10px;
+            border: 2px solid var(--shadow-color);
+            background-color: #e0e0e0;
+            color: var(--shadow-color);
+            font-family: 'Press Start 2P', cursive;
+            box-shadow: 4px 4px 0px var(--shadow-color);
+            -webkit-appearance: none;
+        }
+
+        #searchResultsList {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 200px;
+            overflow-y: auto;
+            background-color: #e0e0e0;
+            border: 2px solid var(--shadow-color);
+            border-top: none;
+            z-index: 100;
+            text-align: left;
+            box-shadow: 4px 4px 0px var(--shadow-color);
+        }
+        
+        .result-item {
+            padding: 10px;
+            color: var(--shadow-color);
+            cursor: pointer;
+            transition: background-color 0.1s;
+            font-size: 0.8em;
+        }
+
+        .result-item:hover {
+            background-color: var(--highlight-color);
+            color: var(--text-color);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .search-btn {
+            padding: 10px 20px;
+            background-color: var(--wood-color);
+            color: var(--text-color);
+            border: 2px solid var(--shadow-color);
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1em;
+            box-shadow: 4px 4px 0px var(--shadow-color);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        
+        .search-btn:hover {
+            box-shadow: 2px 2px 0px var(--shadow-color);
+            transform: translate(2px, 2px);
+        }
+
+        /* Stijl voor de modale foutmelding */
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: var(--stone-color);
+            padding: 20px;
+            border: 4px solid var(--shadow-color);
+            box-shadow: 8px 8px 0px var(--shadow-color);
+            z-index: 1000;
+            color: var(--text-color);
+            font-size: 1em;
+            text-align: center;
+        }
+
+        .modal button {
+            margin-top: 15px;
+            padding: 8px 16px;
+            background-color: var(--wood-color);
+            color: var(--text-color);
+            border: 2px solid var(--shadow-color);
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            box-shadow: 2px 2px 0px var(--shadow-color);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Tw@n die @lles weet</h1>
+        
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Voer hier je zoekterm in...">
+        </div>
+        
+        <div class="select-container">
+            <label for="browserSearchInput">Zoek een zoekmachine:</label>
+            <input type="text" id="browserSearchInput" placeholder="Bijvoorbeeld: Google">
+            <div id="searchResultsList"></div>
+        </div>
+        
+        <div class="button-group">
+            <button class="search-btn" onclick="performSearch()">Zoeken</button>
+        </div>
+    </div>
+
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const browserSearchInput = document.getElementById('browserSearchInput');
+        const searchResultsList = document.getElementById('searchResultsList');
+        let selectedEngineUrl = '';
+
+        const searchEngineData = [
+            { name: 'Google', url: 'https://www.google.com/search?q=' },
+            { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
+            { name: 'Bing', url: 'https://www.bing.com/search?q=' },
+            { name: 'Yahoo', url: 'https://search.yahoo.com/search?p=' },
+            { name: 'Yandex', url: 'https://yandex.com/search/?text=' },
+            { name: 'Baidu', url: 'https://www.baidu.com/s?wd=' },
+            { name: 'Ecosia', url: 'https://www.ecosia.org/search?q=' },
+            { name: 'Ask.com', url: 'https://www.ask.com/web?q=' },
+            { name: 'AOL Search', url: 'https://search.aol.com/aol/search?q=' },
+            { name: 'WolframAlpha', url: 'https://www.wolframalpha.com/input/?i=' },
+            { name: 'Startpage', url: 'https://www.startpage.com/do/dsearch?query=' },
+            { name: 'Exalead', url: 'https://www.exalead.com/search/web/results/?q=' },
+            { name: 'Gibiru', url: 'https://gibiru.com/results.html?q=' },
+            { name: 'Swisscows', url: 'https://swisscows.com/web?query=' },
+            { name: 'Searx', url: 'https://searx.be/search?q=' },
+            { name: 'Qwant', url: 'https://www.qwant.com/?q=' },
+            { name: 'Peekier', url: 'https://peekier.com/search?q=' },
+            { name: 'Disroot', url: 'https://search.disroot.org/search?q=' },
+            { name: 'Mojeek', url: 'https://www.mojeek.com/search?q=' },
+            { name: 'Dogpile', url: 'https://www.dogpile.com/serp?q=' },
+            { name: 'Metager', url: 'https://metager.org/meta/meta.ger3?q=' },
+            { name: 'Boardreader', url: 'https://boardreader.com/s/?q=' },
+            { name: 'DuckDuckGo (Lite)', url: 'https://duckduckgo.com/lite/?q=' },
+            { name: 'DuckDuckGo (HTML)', url: 'https://duckduckgo.com/html/?q=' },
+            { name: 'Brave Search', url: 'https://search.brave.com/search?q=' },
+            { name: 'Neeva', url: 'https://neeva.com/search?q=' },
+            { name: 'You.com', url: 'https://you.com/search?q=' },
+            { name: 'Presearch', url: 'https://presearch.com/search?q=' },
+            { name: 'YaCy', url: 'https://search.yacy.net/search?query=' },
+            { name: 'Sogou', url: 'https://www.sogou.com/web?query=' },
+            { name: 'Naver', url: 'https://search.naver.com/search.naver?query=' },
+            { name: 'Seznam', url: 'https://search.seznam.cz/?q=' },
+            { name: 'Mail.ru', url: 'https://go.mail.ru/search?q=' },
+            { name: 'Giphy', url: 'https://giphy.com/search/' },
+            { name: 'YouTube', url: 'https://www.youtube.com/results?search_query=' },
+            { name: 'Reddit', url: 'https://www.reddit.com/search/?q=' },
+            { name: 'Stack Overflow', url: 'https://stackoverflow.com/search?q=' },
+            { name: 'Wikipedia', url: 'https://en.wikipedia.org/wiki/Special:Search?search=' },
+            { name: 'DuckDuckGo Images', url: 'https://duckduckgo.com/?q=' },
+            { name: 'DuckDuckGo News', url: 'https://duckduckgo.com/?q=' },
+            { name: 'DuckDuckGo Videos', url: 'https://duckduckgo.com/?q=' },
+            { name: 'Bing Images', url: 'https://www.bing.com/images/search?q=' },
+            { name: 'Bing News', url: 'https://www.bing.com/news/search?q=' },
+            { name: 'Bing Videos', url: 'https://www.bing.com/videos/search?q=' },
+            { name: 'Google Images', url: 'https://www.google.com/search?tbm=isch&q=' },
+            { name: 'Google News', url: 'https://www.google.com/search?tbm=nws&q=' },
+            { name: 'Google Maps', url: 'https://www.google.com/maps/search/' },
+            { name: 'Google Scholar', url: 'https://scholar.google.com/scholar?q=' },
+            { name: 'Google Translate', url: 'https://translate.google.com/?sl=auto&tl=en&text=' },
+            { name: 'Yahoo Images', url: 'https://images.search.yahoo.com/search/images?p=' },
+            { name: 'Yahoo News', url: 'https://news.search.yahoo.com/search?p=' },
+            { name: 'Yahoo Videos', url: 'https://video.search.yahoo.com/search/video?p=' },
+            { name: 'Bing Maps', url: 'https://www.bing.com/maps?q=' },
+            { name: 'Bing Translator', url: 'https://www.bing.com/translator/?text=' },
+            { name: 'Wikipedia NL', url: 'https://nl.wikipedia.org/wiki/Speciaal:Zoeken?search=' },
+            { name: 'Fandom', url: 'https://www.fandom.com/?s=' },
+            { name: 'Internet Archive', url: 'https://archive.org/search?query=' },
+            { name: 'Stack Exchange', url: 'https://stackexchange.com/search?q=' },
+            { name: 'IMDb', url: 'https://www.imdb.com/find?q=' },
+            { name: 'Rotten Tomatoes', url: 'https://www.rottentomatoes.com/search?q=' },
+            { name: 'Thesaurus', url: 'https://www.thesaurus.com/browse/' },
+            { name: 'Dictionary.com', url: 'https://www.dictionary.com/browse/' },
+            { name: 'Urban Dictionary', url: 'https://www.urbandictionary.com/define.php?term=' },
+            { name: 'Amazon', url: 'https://www.amazon.com/s?k=' },
+            { name: 'Etsy', url: 'https://www.etsy.com/search?q=' },
+            { name: 'eBay', url: 'https://www.ebay.com/sch/i.html?_nkw=' },
+            { name: 'Alibaba', url: 'https://www.alibaba.com/trade/search?fsb=y&IndexArea=product_en&CatId=&SearchText=' },
+            { name: 'Walmart', url: 'https://www.walmart.com/search?q=' },
+            { name: 'Target', url: 'https://www.target.com/s?searchTerm=' },
+            { name: 'Google Shopping', url: 'https://www.google.com/search?tbm=shop&q=' },
+            { name: 'YouTube Music', url: 'https://music.youtube.com/search?q=' },
+            { name: 'Spotify', url: 'https://open.spotify.com/search/' },
+            { name: 'SoundCloud', url: 'https://soundcloud.com/search?q=' },
+            { name: 'Last.fm', url: 'https://www.last.fm/search?q=' },
+            { name: 'Bandcamp', url: 'https://bandcamp.com/search?q=' },
+            { name: 'Behance', url: 'https://www.behance.net/search?search=' },
+            { name: 'Pinterest', url: 'https://www.pinterest.com/search/pins/?q=' },
+            { name: 'DeviantArt', url: 'https://www.deviantart.com/search?q=' },
+            { name: 'Unsplash', url: 'https://unsplash.com/s/photos/' },
+            { name: 'Pixabay', url: 'https://pixabay.com/images/search/' },
+            { name: 'Flickr', url: 'https://www.flickr.com/search/?text=' },
+            { name: 'Vimeo', url: 'https://vimeo.com/search?q=' },
+            { name: 'Dailymotion', url: 'https://www.dailymotion.com/search/' },
+            { name: 'Twitch', url: 'https://www.twitch.tv/directory/all?sort=views&query=' },
+            { name: 'LinkedIn', url: 'https://www.linkedin.com/search/results/all/?keywords=' },
+            { name: 'Facebook', url: 'https://www.facebook.com/search/top/?q=' },
+            { name: 'Twitter', url: 'https://twitter.com/search?q=' },
+            { name: 'Quora', url: 'https://www.quora.com/search?q=' },
+            { name: 'Stack Overflow', url: 'https://stackoverflow.com/search?q=' },
+            { name: 'GitHub', url: 'https://github.com/search?q=' },
+            { name: 'Docker Hub', url: 'https://hub.docker.com/search?q=' },
+            { name: 'MDN Web Docs', url: 'https://developer.mozilla.org/en-US/search?q=' },
+            { name: 'npm', url: 'https://www.npmjs.com/search?q=' },
+            { name: 'PubMed', url: 'https://pubmed.ncbi.nlm.nih.gov/?term=' },
+            { name: 'WebMD', url: 'https://www.webmd.com/search/search_results/default.aspx?query=' },
+            { name: 'Mayo Clinic', url: 'https://www.mayoclinic.org/search/search-results?q=' },
+            { name: 'Stack Exchange', url: 'https://stackexchange.com/search?q=' },
+            { name: 'IMDb', url: 'https://www.imdb.com/find?q=' },
+            { name: 'Rotten Tomatoes', url: 'https://www.rottentomatoes.com/search?q=' }
+        ];
+
+        // Sorteer de lijst alfabetisch
+        searchEngineData.sort((a, b) => a.name.localeCompare(b.name));
+
+        // Functie om de lijst met zoekmachines te filteren en te renderen
+        function renderSearchEngines(searchTerm) {
+            searchResultsList.innerHTML = '';
+            const filteredList = searchEngineData.filter(engine => engine.name.toLowerCase().includes(searchTerm.toLowerCase()));
+            
+            if (filteredList.length > 0) {
+                filteredList.forEach(engine => {
+                    const item = document.createElement('div');
+                    item.className = 'result-item';
+                    item.textContent = engine.name;
+                    item.dataset.url = engine.url;
+                    searchResultsList.appendChild(item);
+                });
+            } else {
+                searchResultsList.innerHTML = `<div class="result-item">Geen resultaten gevonden.</div>`;
+            }
+        }
+
+        // Voeg een event listener toe voor de zoekbalk van de zoekmachines
+        browserSearchInput.addEventListener('input', (e) => {
+            renderSearchEngines(e.target.value);
+            searchResultsList.style.display = 'block';
+        });
+
+        // Verberg de resultatenlijst als je ergens anders klikt
+        document.addEventListener('click', (e) => {
+            if (!searchResultsList.contains(e.target) && e.target !== browserSearchInput) {
+                searchResultsList.style.display = 'none';
+            }
+        });
+        
+        // Luister naar klikken op de zoekresultaten
+        searchResultsList.addEventListener('click', (e) => {
+            if (e.target.classList.contains('result-item')) {
+                const selectedItem = e.target;
+                browserSearchInput.value = selectedItem.textContent;
+                selectedEngineUrl = selectedItem.dataset.url;
+                searchResultsList.style.display = 'none';
+            }
+        });
+        
+        // Initialiseer de lijst
+        renderSearchEngines('');
+
+        function showModal(message) {
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.innerHTML = `
+                <p>${message}</p>
+                <button onclick="this.parentElement.remove()">OK</button>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function performSearch() {
+            const query = searchInput.value.trim();
+            
+            if (!query) {
+                showModal("Voer een zoekterm in!");
+                return;
+            }
+
+            if (!selectedEngineUrl) {
+                showModal("Selecteer een zoekmachine uit de lijst.");
+                return;
+            }
+
+            const url = selectedEngineUrl + encodeURIComponent(query);
+            window.open(url, '_blank');
+        }
+    </script>
+</body>
+</html>
